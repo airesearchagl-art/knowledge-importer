@@ -82,6 +82,8 @@ NON_PDF_CONTENTS = {
     "docx": _docx_bytes(),
     "empty": b"",
     "signature-after-1024-bytes": b" " * 1024 + b"%PDF-1.4\n",
+    "signature-crossing-1024-bytes": b" " * 1020 + b"%PDF-1.4\n",
+    "signature-without-hyphen": b"%PDF 1.4\n",
 }
 
 
@@ -184,7 +186,11 @@ def test_convert_file_rejects_non_pdf_content_before_conversion(
     assert not output.exists()
 
 
-@pytest.mark.parametrize("prefix", [b"", b"\xef\xbb\xbf", b"junk\r\n"])
+@pytest.mark.parametrize(
+    "prefix",
+    [b"", b"\xef\xbb\xbf", b"junk\r\n", b" " * 1019],
+    ids=["none", "bom", "junk", "ends-at-1024-bytes"],
+)
 @pytest.mark.parametrize("name", ["sample.pdf", "sample.PDF"])
 def test_convert_file_accepts_pdf_content(tmp_path: Path, name: str, prefix: bytes) -> None:
     source = tmp_path / name
