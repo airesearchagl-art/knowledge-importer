@@ -2183,6 +2183,65 @@ def test_converter_factory_failure_log_omits_traceback_and_local_paths(
     assert "skipped_count=1" in log_text
 
 
+def test_single_non_pdf_content_is_rejected_before_converter_creation(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    input_path = tmp_path / "page.pdf"
+    input_path.write_bytes(b"<!DOCTYPE html><html></html>")
+    output_path = tmp_path / "page.md"
+    created: list[bool] = []
+
+    def recording_factory(do_table_structure: bool = False) -> FakeConverter:
+        created.append(do_table_structure)
+        return FakeConverter()
+
+    exit_code = run(
+        ["convert", str(input_path), "--output", str(output_path)],
+        converter_factory=recording_factory,
+    )
+
+    captured = capsys.readouterr()
+    assert exit_code == 2
+    assert created == []
+    assert not output_path.exists()
+    assert "入力ファイルの内容がPDFではありません" in captured.err
+
+
+def test_directory_records_non_pdf_content_as_input_failure_and_continues(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    input_dir = tmp_path / "input"
+    _create_pdf_tree(input_dir, ("a.pdf", "c.pdf"))
+    (input_dir / "b.pdf").write_bytes(b"\x89PNG\r\n\x1a\n")
+    output_dir = tmp_path / "output"
+    report_path = tmp_path / "report.json"
+    converter = RecordingConverter()
+
+    exit_code = run(
+        [
+            "convert",
+            str(input_dir),
+            "--output",
+            str(output_dir),
+            "--report-json",
+            str(report_path),
+        ],
+        converter_factory=lambda do_table_structure: converter,
+    )
+
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert [path.name for path in converter.inputs] == ["a.pdf", "c.pdf"]
+    assert sorted(path.name for path in output_dir.iterdir()) == ["a.md", "c.md"]
+    assert "ファイル=b.pdf 分類=入力・パス関連" in captured.err
+    assert str(tmp_path) not in captured.err
+    assert "成功=2 失敗=1 スキップ=0" in captured.out
+    items = _read_json_report(report_path)["items"]
+    assert [item["status"] for item in items] == ["succeeded", "failed", "succeeded"]  # type: ignore[index, union-attr]
+
+
 def test_directory_reports_multiple_failure_categories_and_continues(
     tmp_path: Path,
     capsys: object,
