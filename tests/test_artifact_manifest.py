@@ -198,7 +198,7 @@ def test_single_success_manifest_uses_filenames_hashes_and_settings(tmp_path: Pa
     manifest_path = tmp_path / "reports" / "manifest.json"
     artifacts = tmp_path / "artifacts"
     artifacts.mkdir()
-    _create_pdf(source, b"%PDF single bytes")
+    _create_pdf(source, b"%PDF-1.4\nsingle bytes")
 
     exit_code = cli.run(
         [
@@ -246,8 +246,8 @@ def test_batch_recursive_manifest_is_relative_ordered_and_records_cli_settings(
     input_dir = tmp_path / "input"
     output_dir = tmp_path / "output"
     manifest_path = tmp_path / "manifest.json"
-    _create_pdf(input_dir / "section" / "b.pdf", b"b")
-    _create_pdf(input_dir / "a.pdf", b"a")
+    _create_pdf(input_dir / "section" / "b.pdf", b"%PDF-1.4\nb")
+    _create_pdf(input_dir / "a.pdf", b"%PDF-1.4\na")
 
     exit_code = cli.run(
         [

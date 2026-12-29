@@ -7,6 +7,9 @@ from knowledge_importer.models import (
     OutputExistsError,
 )
 
+_PDF_SIGNATURE = b"%PDF-"
+_PDF_SIGNATURE_SEARCH_BYTES = 1024
+
 
 class Converter(Protocol):
     """Interface implemented by PDF-to-Markdown conversion engines."""
@@ -55,9 +58,10 @@ class DoclingConverter:
             artifacts_path=artifacts_path,
         )
         return DocumentConverter(
+            allowed_formats=[InputFormat.PDF],
             format_options={
                 InputFormat.PDF: PdfFormatOption(pipeline_options=pipeline_options),
-            }
+            },
         )
 
     def convert(self, input_path: Path) -> str:
@@ -76,6 +80,12 @@ def build_docling_converter(
     )
 
 
+def _has_pdf_signature(path: Path) -> bool:
+    """Look for the PDF header near the start, tolerating leading junk like PDF readers do."""
+    with path.open("rb") as input_file:
+        return _PDF_SIGNATURE in input_file.read(_PDF_SIGNATURE_SEARCH_BYTES)
+
+
 def validate_request(request: ConversionRequest) -> None:
     input_path = request.input_path
     if not input_path.exists():
@@ -84,6 +94,12 @@ def validate_request(request: ConversionRequest) -> None:
         raise InputValidationError(f"入力パスはファイルではありません: {input_path}")
     if input_path.suffix.lower() != ".pdf":
         raise InputValidationError(f"入力ファイルはPDFではありません: {input_path}")
+    try:
+        has_pdf_signature = _has_pdf_signature(input_path)
+    except OSError as exc:
+        raise InputValidationError(f"入力ファイルを読み取れません: {input_path}") from exc
+    if not has_pdf_signature:
+        raise InputValidationError(f"入力ファイルの内容がPDFではありません: {input_path}")
     if request.output_path.exists() and not request.force:
         raise OutputExistsError(
             f"出力ファイルは既に存在します。上書きする場合は --force を指定してください: "

@@ -324,7 +324,7 @@ def test_later_failure_rolls_back_first_action_and_leaves_package_validly_broken
     for name in ("a", "b", "c"):
         source = input_root / f"{name}.pdf"
         source.parent.mkdir(parents=True, exist_ok=True)
-        source.write_bytes(f"%PDF synthetic {name}\n".encode())
+        source.write_bytes(f"%PDF-1.4\n% synthetic {name}\n".encode())
     converter = SyntheticConverter()
     manifest = base / "manifest.json"
     assert (

@@ -48,6 +48,8 @@ uv run knowledge-importer convert .\input\sample.pdf --output .\output\sample.md
 
 単一PDF変換では、既存出力は`--force`なしでは上書きせずエラーにします。`--table-structure`を指定した場合のみDocling TableFormerによる表構造推論を有効化します。表の行・列をMarkdown表として保持しやすくなる一方、初回は追加モデルの取得が発生する可能性があり、通常モードより処理時間とディスク使用量が増えます。
 
+入力は拡張子だけでなく内容も確認します。先頭1024 bytes以内にPDFの識別子（`%PDF-`）がないファイルは、名前が`.pdf`でも変換せず入力エラーにします。単一PDFでは終了コード`2`、一括変換では「入力・パス関連」の失敗として記録し、残りのPDFの処理を続けます。Doclingが受け付ける形式もPDFだけに限定しています。
+
 `--artifacts-path PATH`を指定すると、Doclingが事前取得済みmodel artifactをローカルディレクトリから読み込みます。PATHは存在するディレクトリである必要があり、単一PDF、一括変換、`--table-structure`のすべてで利用できます。未指定時は従来どおりDocling既定のmodel解決を使います。PATH自体はJSON、CSV、Quality JSON、BatchResultへ記録しません。
 
 Docling 2.113.0で確認した推奨配置は次のとおりです。`--artifacts-path`には、この2ディレクトリを含む共通rootを指定します。
